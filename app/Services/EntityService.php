@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
-function calculatePenalty(int $days, float $rate): float
-{
-    return $days * $rate;
-}
+namespace App\Services;
 
-function applyDiscount(float $price, float $discount): float
+use App\Interfaces\LoggerInterface;
+use App\Models\Book;
+
+class EntityService
 {
-    if ($discount < 0 || $discount > 100) {
-        throw new Exception('Неприпустиме значення знижки!');
+    public function __construct(private LoggerInterface $logger) {}
+
+    public function calculatePenalty(Book $book, int $days, float $rate): float
+    {
+        $penalty = $book->calculatePenalty($days, $rate);
+        $this->logger->log('Розраховано штраф: '.number_format($penalty, 2).' грн');
+
+        return $penalty;
     }
-
-    return $price - ($price * ($discount / 100));
 }

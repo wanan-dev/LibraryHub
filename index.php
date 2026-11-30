@@ -1,67 +1,69 @@
 <?php
 
 declare(strict_types=1);
-use Faker\Factory;
+
+use App\Core\Database;
+use App\Core\EntityFactory;
+use App\Services\ConsoleLogger;
+use App\Services\EntityService;
+use App\Services\FileLogger;
+use App\Tasks\Artist;
+use App\Tasks\Genre;
+use App\Tasks\Hierarchy\DepartmentHead;
+use App\Tasks\Hierarchy\EnterpriseManager;
+use App\Tasks\Hierarchy\WorkshopManager;
+use App\Tasks\Worker;
 
 require_once 'vendor/autoload.php';
-require_once __DIR__.'/app/Services/EntityService.php';
-require_once __DIR__.'/app/Services/DataProcessor.php';
 
-$faker = Factory::create();
-$years = [];
-
-for ($i = 0; $i < 10; $i++) {
-    $years[] = $faker->numberBetween(1990, 2026);
+if (PHP_SAPI !== 'cli') {
+    header('Content-Type: text/plain; charset=UTF-8');
 }
 
-$minYear = 2010;
-$filteredYears = array_filter($years, function (int $year) use ($minYear): bool {
-    return $year > $minYear;
-});
-?>
-<!DOCTYPE html>
-<html lang="uk">
-<head>
-    <meta charset="UTF-8">
-    <title>LibraryHub — Лабораторна робота №3</title>
-</head>
-<body>
-    <h1>LibraryHub — Лабораторна робота №3</h1>
-    <p>Варіант 17</p>
-    <?php require __DIR__.'/app/Models/EntityArray.php'; ?>
+echo "LibraryHub — Лабораторна робота №4\nВаріант 17 (4, 1, 3)\n\n";
+echo "Завдання 1–3. Абстракція, наслідування, JSON, Singleton та Factory\n";
+$db1 = Database::getInstance();
+$db2 = Database::getInstance();
+echo 'Єдиний екземпляр БД: '.($db1 === $db2 ? 'так' : 'ні')."\n";
+$factory = new EntityFactory;
+$book = $factory->createEntity('book', [
+    'id' => 1, 'isbn' => '978-0-13-235088-4', 'title' => 'Clean Code',
+    'publication_year' => 2008, 'publisher_id' => 1, 'category_id' => 4,
+    'total_copies' => 5, 'available_copies' => 3,
+]);
+$author = $factory->createEntity('author', [
+    'id' => 2, 'name' => 'Robert C. Martin', 'biography' => 'Автор книг з програмування',
+    'birth_year' => null, 'country' => 'США',
+]);
+echo $book->getDetails()."\n".$author->getDetails()."\n";
+echo 'JSON: '.$book->exportToJson()."\n\n";
 
-    <h2>Завдання 2. Користувацькі функції</h2>
-    <p>Прострочення: 5 днів, ставка: 2,50 грн/день.</p>
-    <p>Штраф: <?= number_format(calculatePenalty(5, 2.50), 2) ?> грн</p>
+echo "Завдання 4–5. Dependency Injection та бізнес-логіка\n";
+$service = new EntityService(new ConsoleLogger);
+$service->calculatePenalty($book, 5, 2.50);
+$service = new EntityService(new FileLogger);
+$service->calculatePenalty($book, 5, 2.50);
 
-    <h2>Завдання 3. Faker та замикання</h2>
-    <p>Випадкові роки видання: <?= implode(', ', $years) ?></p>
-    <p>Роки видання після <?= $minYear ?>: <?= implode(', ', $filteredYears) ?></p>
+echo "\nЗавдання 6. Варіант 17\n";
+echo "Таблиця 4.2, задача 4. Artist та Genre\n";
+$genre = new Genre([], 1, 'Rock');
+$genre->addArtist(new Artist(1, 'Artist A', true, 2000));
+$genre->addArtist(new Artist(2, 'Artist B', false, 2010));
+echo 'Після додавання: '.count($genre->getArtists())."\n";
+echo 'Пошук Artist A: '.($genre->searchArtist('Artist A')?->name ?? 'не знайдено')."\n";
+$genre->removeArtist(2);
+echo 'Після видалення Artist B: '.count($genre->getArtists())."\n";
 
-    <h2>Завдання 4. Обробка винятків</h2>
-    <p>Спроба застосувати знижку 150% до ціни 1000 грн.</p>
-    <?php
-    try {
-        echo '<p>'.applyDiscount(1000, 150).'</p>';
-    } catch (Exception $e) {
-        echo '<p>Помилка: '.htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8').'</p>';
-    } finally {
-        echo '<p>Завершення спроби розрахунку.</p>';
-    }
-?>
+echo "\nТаблиця 4.3, задача 1. Ієрархія працівників\n";
+$workshop = new WorkshopManager(10000);
+$department = new DepartmentHead(10000);
+$enterprise = new EnterpriseManager(10000);
+echo "Базова ставка робітника: 10000 грн\n";
+echo 'Керівник цеху: '.$workshop->calculateSalary()." грн\n";
+echo 'Начальник відділу: '.$department->calculateSalary()." грн\n";
+echo 'Керівник підприємства: '.$enterprise->calculateSalary()." грн\n";
 
-    <h2>Завдання 5. Варіант 17 (7, 4, 7)</h2>
-    <?php
-$number = 1234076;
-$sentence = 'Читач обирає цікаву книгу';
-$mixed = 'a3b1c9d2';
-?>
-    <h3>Таблиця 3.2, задача 7. Мінімальна цифра</h3>
-    <p>Число: <?= $number ?>; результат: <?= minDigit($number) ?></p>
-    <h3>Таблиця 3.3, задача 4. Обмін першого та останнього слова</h3>
-    <p>Рядок: <?= htmlspecialchars($sentence, ENT_QUOTES, 'UTF-8') ?></p>
-    <p>Результат: <?= htmlspecialchars(swapFirstLastWords($sentence), ENT_QUOTES, 'UTF-8') ?></p>
-    <h3>Таблиця 3.4, задача 7. Цифри перед літерами</h3>
-    <p>Рядок: <?= htmlspecialchars($mixed, ENT_QUOTES, 'UTF-8') ?>; результат: <?= htmlspecialchars(digitsBeforeLetters($mixed), ENT_QUOTES, 'UTF-8') ?></p>
-</body>
-</html>
+echo "\nТаблиця 4.4, задача 3. Worker\n";
+$worker = new Worker(10000, 100, 200);
+echo "Base = 10000, PCount = 100, PP = 200\n";
+echo 'Зарплата: '.$worker->calculateSalary()." грн\n";
