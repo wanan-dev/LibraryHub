@@ -12,27 +12,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-
+          extensions: mbstring, fileinfo, curl, pdo_sqlite, zip
+      - name: Copy environment files
+        run: |
+          cp .env.example .env
+          cp .env.example .env.testing
       - name: Install Dependencies
-        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-
+        run: composer install -q --no-ansi --no-interaction --no-progress --prefer-dist
+      - name: Generate Application Key
+        run: |
+          php artisan key:generate
+          php artisan key:generate --env=testing
       - name: Lint code with Pint
         run: ./vendor/bin/pint --test
-
-      - name: Run unit tests
-        run: ./vendor/bin/phpunit tests/Unit
-
+      - name: Run Application Tests
+        run: php artisan test
       - name: Demonstrate GitHub Secrets
         env:
           MY_SECRET: ${{ secrets.MY_SUPER_SECRET_KEY }}
         run: |
           test -n "$MY_SECRET"
-          echo "Test secret: $MY_SECRET"
+          echo "Test secret is configured."
