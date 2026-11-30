@@ -29,3 +29,5 @@ php vendor/bin/phpunit tests/Unit
 php vendor/bin/pint --test
 
 ```
+## CI/CD
+GitHub Actions: PHP 8.3, Composer, Pint, PHPUnit.
