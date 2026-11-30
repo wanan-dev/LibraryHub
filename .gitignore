@@ -1,0 +1,14 @@
+﻿/vendor/
+/node_modules/
+.env
+.env.*
+!.env.example
+/.idea/
+/.vscode/
+.phpunit.result.cache
+/.phpunit.cache/
+*.log
+/database/*.sqlite
+/public/build/
+/public/hot
+/storage/*.key
