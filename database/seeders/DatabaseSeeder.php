@@ -22,11 +22,12 @@ class DatabaseSeeder extends Seeder
             $categories = Category::factory()->count(5)->create();
             $publishers = Publisher::factory()->count(5)->create();
             $readers = User::factory()->count(5)->create(['role' => 'reader', 'active' => true]);
-            User::factory()->create(['role' => 'admin', 'active' => true]);
+            $admin = User::factory()->create(['role' => 'admin', 'active' => true]);
 
             foreach ($publishers as $publisher) {
                 for ($i = 0; $i < 8; $i++) {
                     $book = Book::factory()->create([
+                        'user_id' => $admin->id,
                         'publisher_id' => $publisher->id,
                         'category_id' => $categories[$i % $categories->count()]->id,
                     ]);

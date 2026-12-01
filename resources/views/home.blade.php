@@ -9,6 +9,7 @@
     </div>
     <div class="row g-3">
         @foreach ([['Автори', 'authors.index'], ['Категорії', 'categories.index'], ['Видавництва', 'publishers.index'], ['Користувачі', 'users.index'], ['Видачі книг', 'loans.index']] as [$label, $route])
+            @if (($route !== 'users.index' || auth()->user()?->can('manage-library')) && ($route !== 'loans.index' || auth()->check()))
             <div class="col-12 col-sm-6 col-lg-4">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body">
@@ -17,6 +18,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         @endforeach
     </div>
 @endsection

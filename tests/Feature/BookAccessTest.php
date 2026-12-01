@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Author;
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,14 +28,14 @@ class BookAccessTest extends TestCase
         ];
     }
 
-    public function test_request_without_librarian_header_is_blocked_by_middleware(): void
+    public function test_guest_cannot_create_book_even_with_old_header(): void
     {
-        $this->postJson('/books', $this->payload())->assertStatus(403)->assertJson(['status' => 'access_denied']);
+        $this->withHeaders(['X-Librarian-Id' => '1'])->postJson('/books', $this->payload())->assertUnauthorized();
     }
 
-    public function test_request_with_valid_header_passes_middleware(): void
+    public function test_authenticated_user_can_create_book(): void
     {
-        $this->withHeaders(['X-Librarian-Id' => '1'])->postJson('/books', $this->payload())
-            ->assertStatus(201)->assertJson(['status' => 'created'])->assertHeader('X-Security-Policy', 'Enforced');
+        $this->actingAs(User::factory()->create())->postJson('/books', $this->payload())
+            ->assertStatus(201)->assertJson(['status' => 'created']);
     }
 }

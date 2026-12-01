@@ -8,6 +8,7 @@ use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -41,7 +42,7 @@ class BookDatabaseTest extends TestCase
     public function test_can_create_book_with_publisher_and_authors_in_database(): void
     {
         $payload = $this->payload();
-        $response = $this->withHeaders(['X-Librarian-Id' => '1'])->postJson('/books', $payload)->assertCreated();
+        $response = $this->actingAs(User::factory()->create())->postJson('/books', $payload)->assertCreated();
         $id = $response->json('data.id');
         $this->assertDatabaseHas('books', ['id' => $id, 'isbn' => $payload['isbn'], 'publisher_id' => $payload['publisher_id'], 'category_id' => $payload['category_id']]);
         foreach ($payload['author_ids'] as $authorId) {

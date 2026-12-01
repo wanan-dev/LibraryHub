@@ -53,12 +53,17 @@ class BookController extends Controller
 
     public function create(): View
     {
+        $this->authorize('create', Book::class);
+
         return view('books.create', $this->formData(new Book));
     }
 
     public function edit(string $id): View
     {
-        return view('books.edit', $this->formData(Book::with('authors')->findOrFail((int) $id)));
+        $book = Book::with('authors')->findOrFail((int) $id);
+        $this->authorize('update', $book);
+
+        return view('books.edit', $this->formData($book));
     }
 
     private function formData(Book $book): array
@@ -68,7 +73,9 @@ class BookController extends Controller
 
     public function store(Request $request): JsonResponse|RedirectResponse
     {
+        $this->authorize('create', Book::class);
         $validated = $this->validated($request);
+        $validated['user_id'] = $request->user()->id;
         $book = DB::transaction(function () use ($validated): Book {
             $authors = $validated['author_ids'];
             unset($validated['author_ids']);
@@ -89,6 +96,7 @@ class BookController extends Controller
     public function update(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $book = Book::findOrFail((int) $id);
+        $this->authorize('update', $book);
         $validated = $this->validated($request, $book->id);
         $book = DB::transaction(function () use ($book, $validated): Book {
             $book = Book::query()->lockForUpdate()->findOrFail($book->id);
@@ -115,6 +123,7 @@ class BookController extends Controller
     public function destroy(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $book = Book::findOrFail((int) $id);
+        $this->authorize('delete', $book);
         if ($book->loans()->exists()) {
             if (! $request->expectsJson()) {
                 return redirect()->route('books.index')->with('error', 'Книга має історію видач.');

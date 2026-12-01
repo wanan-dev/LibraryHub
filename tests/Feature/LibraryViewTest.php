@@ -16,6 +16,7 @@ class LibraryViewTest extends TestCase
 
     public function test_other_sections_render_forms_and_lists(): void
     {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         foreach (['authors', 'categories', 'publishers', 'users', 'loans'] as $section) {
             $this->get(route($section.'.index'))->assertOk();
             $this->get(route($section.'.create'))->assertOk();
@@ -30,6 +31,7 @@ class LibraryViewTest extends TestCase
 
     public function test_loan_issue_and_return_through_web_forms(): void
     {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $book = Book::factory()->create(['active' => true, 'total_copies' => 2, 'available_copies' => 2]);
         $reader = User::factory()->create(['role' => 'reader', 'active' => true]);
         $this->post(route('loans.store'), ['book_id' => $book->id, 'user_id' => $reader->id, 'due_at' => now()->addWeek()->toDateString()])->assertRedirect(route('loans.index'));

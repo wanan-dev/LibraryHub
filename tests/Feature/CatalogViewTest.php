@@ -8,6 +8,7 @@ use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,19 +19,20 @@ class CatalogViewTest extends TestCase
     public function test_index_page_displays_entities(): void
     {
         $book = Book::factory()->create(['title' => 'Унікальна тестова книга']);
-        $this->get('/books')->assertOk()->assertSee($book->title)->assertSee('Додати новий запис');
+        $this->get('/books')->assertOk()->assertSee($book->title)->assertDontSee('Додати новий запис');
+        $this->actingAs(User::factory()->create())->get('/books')->assertSee('Додати новий запис');
     }
 
     public function test_create_form_validates_input(): void
     {
-        $this->from('/books/create')->post('/books', ['title' => '', 'publication_year' => 'invalid'])->assertRedirect('/books/create')->assertSessionHasErrors(['title', 'publication_year']);
+        $this->actingAs(User::factory()->create())->from('/books/create')->post('/books', ['title' => '', 'publication_year' => 'invalid'])->assertRedirect('/books/create')->assertSessionHasErrors(['title', 'publication_year']);
     }
 
     public function test_book_form_can_create_update_and_delete(): void
     {
         $author = Author::factory()->create();
         $payload = ['title' => 'Test Blade Book', 'isbn' => '9780132350884', 'publication_year' => 2008, 'publisher_id' => Publisher::factory()->create()->id, 'category_id' => Category::factory()->create()->id, 'total_copies' => 5, 'author_ids' => [$author->id]];
-        $this->get('/books/create')->assertOk();
+        $this->actingAs(User::factory()->create())->get('/books/create')->assertOk();
         $this->post('/books', $payload)->assertRedirect(route('books.index'))->assertSessionHas('success');
         $book = Book::where('isbn', $payload['isbn'])->firstOrFail();
         $this->assertDatabaseHas('author_book', ['book_id' => $book->id, 'author_id' => $author->id]);

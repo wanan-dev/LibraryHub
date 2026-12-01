@@ -1,0 +1,1562 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "LibraryHub API",
+        "description": "REST API бібліотеки",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://127.0.0.1:8000/api/v1",
+            "description": "Локальний сервер"
+        }
+    ],
+    "paths": {
+        "/register": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Реєстрація",
+                "operationId": "5d4fa5d5607ed675ba93907e1fc94534",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "API Reader"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "api.reader@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "DemoPass123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "example": "DemoPass123"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Створено користувача"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                }
+            }
+        },
+        "/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Вхід та отримання токена",
+                "operationId": "67d6d0fdd54fba132e1b6f55ca254183",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "test@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "Test12345"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Токен отримано"
+                    },
+                    "422": {
+                        "description": "Невірні дані"
+                    }
+                }
+            }
+        },
+        "/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Вихід",
+                "operationId": "28d48c13fca984400ac8de99f54ee13a",
+                "responses": {
+                    "200": {
+                        "description": "Токен видалено"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/books": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Каталог книг",
+                "operationId": "0f3615f70ddcc86b61526e34a8444165",
+                "responses": {
+                    "200": {
+                        "description": "Список книг"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Створення книги",
+                "operationId": "7330233ae99983b84acc37436e8c80af",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "isbn": {
+                                        "type": "string",
+                                        "example": "9780132350884"
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "example": "API Test Book"
+                                    },
+                                    "publication_year": {
+                                        "type": "integer",
+                                        "example": 2008
+                                    },
+                                    "publisher_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "category_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "total_copies": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "author_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "isbn",
+                                    "title",
+                                    "publication_year",
+                                    "publisher_id",
+                                    "category_id",
+                                    "total_copies",
+                                    "author_ids"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Книгу створено"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/books/{id}": {
+            "get": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Перегляд книги",
+                "operationId": "f220165fa9917d68dcc608e5197af008",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Книга"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Оновлення своєї книги",
+                "operationId": "ff9c0b874fcb6585f5dec0b4991c85e8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "isbn": {
+                                        "type": "string",
+                                        "example": "9780132350884"
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "example": "API Test Book"
+                                    },
+                                    "publication_year": {
+                                        "type": "integer",
+                                        "example": 2008
+                                    },
+                                    "publisher_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "category_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "total_copies": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "author_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1,
+                                            2
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "isbn",
+                                    "title",
+                                    "publication_year",
+                                    "publisher_id",
+                                    "category_id",
+                                    "total_copies",
+                                    "author_ids"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Книгу оновлено"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Чужа книга"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Books"
+                ],
+                "summary": "Видалення своєї книги",
+                "operationId": "35e6a5a13eb24e38e97ca7b3d60124e6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Книгу видалено"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Чужа книга"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "409": {
+                        "description": "Книга має історію видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/authors": {
+            "get": {
+                "tags": [
+                    "Автори"
+                ],
+                "summary": "Перелік",
+                "operationId": "33b4ca0e528a8b6298d9942781a0c85a",
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Автори"
+                ],
+                "summary": "Створення",
+                "operationId": "d998cf74685b2e9609bcd48ab986f678",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Тестовий автор"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "example": "Україна"
+                                    },
+                                    "biography": {
+                                        "type": "string",
+                                        "example": "Біографія"
+                                    },
+                                    "birth_year": {
+                                        "type": "integer",
+                                        "example": 1980
+                                    },
+                                    "pseudonym": {
+                                        "type": "string",
+                                        "example": "Псевдонім"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "country"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/authors/{id}": {
+            "get": {
+                "tags": [
+                    "Автори"
+                ],
+                "summary": "Перегляд",
+                "operationId": "5317eb225dd93ee043c24cfacda9f26d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Автори"
+                ],
+                "summary": "Оновлення",
+                "operationId": "54818ef139366ae08ef5747f7c9d9a36",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Тестовий автор"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "example": "Україна"
+                                    },
+                                    "biography": {
+                                        "type": "string",
+                                        "example": "Біографія"
+                                    },
+                                    "birth_year": {
+                                        "type": "integer",
+                                        "example": 1980
+                                    },
+                                    "pseudonym": {
+                                        "type": "string",
+                                        "example": "Псевдонім"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "country"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Автори"
+                ],
+                "summary": "Видалення",
+                "operationId": "c8d794bbc8f06854b38ce720c4395db8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/categories": {
+            "get": {
+                "tags": [
+                    "Категорії"
+                ],
+                "summary": "Перелік",
+                "operationId": "ead5fb1cf2a7453acb2e37928a1b1eaf",
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Категорії"
+                ],
+                "summary": "Створення",
+                "operationId": "bb02f0320882db37f99574196577e446",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Програмування"
+                                    },
+                                    "slug": {
+                                        "type": "string",
+                                        "example": "programming"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Опис категорії"
+                                    },
+                                    "active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "slug"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/categories/{id}": {
+            "get": {
+                "tags": [
+                    "Категорії"
+                ],
+                "summary": "Перегляд",
+                "operationId": "4cdf41756315109f1efc72787db5830a",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Категорії"
+                ],
+                "summary": "Оновлення",
+                "operationId": "19954b1f8aa4916b5f032dc28ea36a24",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Програмування"
+                                    },
+                                    "slug": {
+                                        "type": "string",
+                                        "example": "programming"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Опис категорії"
+                                    },
+                                    "active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "slug"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Категорії"
+                ],
+                "summary": "Видалення",
+                "operationId": "f1b8af6e84bd52b9594d98bde748ebd6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "409": {
+                        "description": "Операція обмежена історією видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/loans": {
+            "get": {
+                "tags": [
+                    "Видачі"
+                ],
+                "summary": "Перелік",
+                "operationId": "7a6d018dd0b622136235484db1036de8",
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Видачі"
+                ],
+                "summary": "Створення",
+                "operationId": "1f6c6e0db1616c54e249195c256856c5",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "book_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "user_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "due_at": {
+                                        "type": "string",
+                                        "example": "2027-01-15"
+                                    }
+                                },
+                                "required": [
+                                    "book_id",
+                                    "user_id",
+                                    "due_at"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/loans/{id}": {
+            "get": {
+                "tags": [
+                    "Видачі"
+                ],
+                "summary": "Перегляд",
+                "operationId": "a4a657443e9563396f74613aa1059203",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Видачі"
+                ],
+                "summary": "Оновлення строку",
+                "operationId": "9851fce80ce3bb9682a7ae6d34fda306",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "due_at": {
+                                        "type": "string",
+                                        "example": "2027-01-15"
+                                    }
+                                },
+                                "required": [
+                                    "due_at"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    },
+                    "409": {
+                        "description": "Операція обмежена історією видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/loans/{id}/return": {
+            "post": {
+                "tags": [
+                    "Видачі"
+                ],
+                "summary": "Повернення книги",
+                "operationId": "fcd7cc702b023931d795628a60401636",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "409": {
+                        "description": "Операція обмежена історією видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/publishers": {
+            "get": {
+                "tags": [
+                    "Видавництва"
+                ],
+                "summary": "Перелік",
+                "operationId": "03d17687590b01ac57b247ba304e44fd",
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Видавництва"
+                ],
+                "summary": "Створення",
+                "operationId": "e903de917ed16f0bc1d4de0c0efedfea",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Тестове видавництво"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "example": "Київ"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "example": "Україна"
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "example": "https://example.com"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "city",
+                                    "country"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/publishers/{id}": {
+            "get": {
+                "tags": [
+                    "Видавництва"
+                ],
+                "summary": "Перегляд",
+                "operationId": "2d8438f5f42508342c0096b86254dc62",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Видавництва"
+                ],
+                "summary": "Оновлення",
+                "operationId": "4f1ce90ef102ab8c945f7933b089ed4d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Тестове видавництво"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "example": "Київ"
+                                    },
+                                    "country": {
+                                        "type": "string",
+                                        "example": "Україна"
+                                    },
+                                    "website": {
+                                        "type": "string",
+                                        "example": "https://example.com"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "city",
+                                    "country"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Видавництва"
+                ],
+                "summary": "Видалення",
+                "operationId": "a51068229b7525b36e36c93af034d6bc",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "409": {
+                        "description": "Операція обмежена історією видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/users": {
+            "get": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Перелік",
+                "operationId": "7e2f5799553ec93c9c43e2a58490d447",
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Створення",
+                "operationId": "a1fce870c566eb5fc0cf3178ec5d2fed",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "API Reader"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "api.reader@example.com"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "reader"
+                                    },
+                                    "active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "DemoPass123"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "role",
+                                    "active",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/users/{id}": {
+            "get": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Перегляд",
+                "operationId": "910a0c7cf580e1c605648d82a4e57f46",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Оновлення",
+                "operationId": "ddfe232db1870b82493bf8bd25596d37",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "API Reader"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "example": "api.reader@example.com"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "example": "reader"
+                                    },
+                                    "active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "DemoPass123"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "role",
+                                    "active"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "422": {
+                        "description": "Помилка валідації"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Видалення",
+                "operationId": "43dd20becb1f47444e484cbb18ce345c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    },
+                    "409": {
+                        "description": "Операція обмежена історією видач"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/users/{id}/loans": {
+            "get": {
+                "tags": [
+                    "Користувачі"
+                ],
+                "summary": "Історія видач користувача",
+                "operationId": "5fd7748e460879ebd04dd25a475ac90c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Успішно"
+                    },
+                    "401": {
+                        "description": "Потрібна автентифікація"
+                    },
+                    "403": {
+                        "description": "Доступ заборонено"
+                    },
+                    "404": {
+                        "description": "Не знайдено"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Auth"
+        },
+        {
+            "name": "Books",
+            "description": "Books"
+        },
+        {
+            "name": "Автори",
+            "description": "Автори"
+        },
+        {
+            "name": "Категорії",
+            "description": "Категорії"
+        },
+        {
+            "name": "Видачі",
+            "description": "Видачі"
+        },
+        {
+            "name": "Видавництва",
+            "description": "Видавництва"
+        },
+        {
+            "name": "Користувачі",
+            "description": "Користувачі"
+        }
+    ]
+}
