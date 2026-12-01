@@ -12,6 +12,11 @@ class CheckLibrarianAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Локальний навчальний вебінтерфейс до реалізації авторизації у ЛР №8.
+        if (! $request->expectsJson() && $request->routeIs('books.*', 'authors.*', 'categories.*', 'publishers.*', 'users.*', 'loans.*') && app()->environment(['local', 'testing'])) {
+            return $next($request);
+        }
+
         // Демонстраційний маркер ЛР №5–6; не є справжньою автентифікацією.
         if ($request->header('X-Librarian-Id') !== '1') {
             return response()->json([
