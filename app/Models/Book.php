@@ -14,7 +14,7 @@ class Book extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['isbn', 'title', 'publication_year', 'publisher_id', 'category_id', 'total_copies', 'available_copies', 'active', 'version'];
+    protected $fillable = ['user_id', 'isbn', 'title', 'publication_year', 'publisher_id', 'category_id', 'total_copies', 'available_copies', 'active', 'version'];
 
     protected $casts = [
         'publication_year' => 'integer',
@@ -23,6 +23,11 @@ class Book extends Model
         'active' => 'boolean',
         'version' => 'integer',
     ];
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function publisher(): BelongsTo
     {

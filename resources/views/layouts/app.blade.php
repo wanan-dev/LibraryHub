@@ -20,8 +20,27 @@
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('authors.*') ? 'active' : '' }}" href="{{ route('authors.index') }}">Автори</a></li>
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">Категорії</a></li>
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('publishers.*') ? 'active' : '' }}" href="{{ route('publishers.index') }}">Видавництва</a></li>
+                    @can('manage-library')
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">Користувачі</a></li>
+                    @endcan
+                    @auth
                     <li class="nav-item"><a class="nav-link {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}">Видачі</a></li>
+                    @endauth
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    @guest
+                        <li class="nav-item"><a class="nav-link" href="{{ route('login') }}">Увійти</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('register') }}">Реєстрація</a></li>
+                    @endguest
+                    @auth
+                        <li class="nav-item"><span class="nav-link text-info">{{ Auth::user()->name }}</span></li>
+                        <li class="nav-item">
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button class="btn btn-link nav-link" type="submit">Вийти</button>
+                            </form>
+                        </li>
+                    @endauth
                 </ul>
             </div>
         </div>

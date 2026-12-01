@@ -13,12 +13,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use OpenApi\Attributes as OA;
 
 class LoanController extends Controller
 {
+    #[OA\Get(
+        path: '/loans',
+        summary: 'Перелік',
+        tags: ['Видачі'],
+        security: [['bearerAuth' => []]],
+        responses: [
+            new OA\Response(response: 200, description: 'Успішно'),
+            new OA\Response(response: 401, description: 'Потрібна автентифікація'),
+            new OA\Response(response: 403, description: 'Доступ заборонено'),
+        ]
+    )]
     public function index(Request $request): JsonResponse|View
     {
+        abort_unless($request->user()->active, 403);
         $loans = Loan::query()->with(['book', 'user:id,name,email'])
+            ->when($request->user()->role !== 'admin', fn ($query) => $query->where('user_id', $request->user()->id))
             ->when($request->boolean('overdue'), fn ($query) => $query->whereNull('returned_at')->where('due_at', '<', now()))
             ->paginate(15);
 
@@ -29,9 +43,23 @@ class LoanController extends Controller
         return response()->json(['status' => 'success', 'data' => $loans]);
     }
 
+    #[OA\Get(
+        path: '/loans/{id}',
+        summary: 'Перегляд',
+        tags: ['Видачі'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Успішно'),
+            new OA\Response(response: 401, description: 'Потрібна автентифікація'),
+            new OA\Response(response: 403, description: 'Доступ заборонено'),
+            new OA\Response(response: 404, description: 'Не знайдено'),
+        ]
+    )]
     public function show(Request $request, string $id): JsonResponse|View
     {
         $loan = Loan::with(['book', 'user:id,name,email'])->findOrFail((int) $id);
+        abort_unless($request->user()->active && ($request->user()->role === 'admin' || $loan->user_id === $request->user()->id), 403);
         if (! $request->expectsJson()) {
             return view('loans.show', compact('loan'));
         }
@@ -39,6 +67,23 @@ class LoanController extends Controller
         return response()->json(['status' => 'success', 'data' => $loan]);
     }
 
+    #[OA\Post(
+        path: '/loans',
+        summary: 'Створення',
+        tags: ['Видачі'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(type: 'object', required: ['book_id', 'user_id', 'due_at'], properties: [
+            new OA\Property(property: 'book_id', type: 'integer', example: 1),
+            new OA\Property(property: 'user_id', type: 'integer', example: 1),
+            new OA\Property(property: 'due_at', type: 'string', example: '2027-01-15'),
+        ])),
+        responses: [
+            new OA\Response(response: 201, description: 'Успішно'),
+            new OA\Response(response: 401, description: 'Потрібна автентифікація'),
+            new OA\Response(response: 403, description: 'Доступ заборонено'),
+            new OA\Response(response: 422, description: 'Помилка валідації'),
+        ]
+    )]
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate([
@@ -67,6 +112,20 @@ class LoanController extends Controller
         return response()->json(['status' => 'created', 'data' => $loan], 201);
     }
 
+    #[OA\Post(
+        path: '/loans/{id}/return',
+        summary: 'Повернення книги',
+        tags: ['Видачі'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Успішно'),
+            new OA\Response(response: 401, description: 'Потрібна автентифікація'),
+            new OA\Response(response: 403, description: 'Доступ заборонено'),
+            new OA\Response(response: 404, description: 'Не знайдено'),
+            new OA\Response(response: 409, description: 'Операція обмежена історією видач'),
+        ]
+    )]
     public function returnBook(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $loan = DB::transaction(function () use ($id): Loan {
@@ -102,12 +161,34 @@ class LoanController extends Controller
         return view('loans.edit', compact('loan'));
     }
 
-    public function update(Request $request, string $id): RedirectResponse
+    #[OA\Put(
+        path: '/loans/{id}',
+        summary: 'Оновлення строку',
+        tags: ['Видачі'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(type: 'object', required: ['due_at'], properties: [
+            new OA\Property(property: 'due_at', type: 'string', example: '2027-01-15'),
+        ])),
+        responses: [
+            new OA\Response(response: 200, description: 'Успішно'),
+            new OA\Response(response: 401, description: 'Потрібна автентифікація'),
+            new OA\Response(response: 403, description: 'Доступ заборонено'),
+            new OA\Response(response: 404, description: 'Не знайдено'),
+            new OA\Response(response: 422, description: 'Помилка валідації'),
+            new OA\Response(response: 409, description: 'Операція обмежена історією видач'),
+        ]
+    )]
+    public function update(Request $request, string $id): JsonResponse|RedirectResponse
     {
         $loan = Loan::findOrFail((int) $id);
         abort_if($loan->returned_at !== null, 409, 'Видачу завершено.');
         $data = $request->validate(['due_at' => ['required', 'date', 'after:now']]);
         $loan->update($data);
+
+        if ($request->expectsJson()) {
+            return response()->json(['status' => 'success', 'data' => $loan]);
+        }
 
         return redirect()->route('loans.index')->with('success', 'Строк повернення оновлено!');
     }

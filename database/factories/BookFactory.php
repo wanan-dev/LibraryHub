@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class BookFactory extends Factory
@@ -15,6 +16,7 @@ class BookFactory extends Factory
         $copies = fake()->numberBetween(2, 15);
 
         return [
+            'user_id' => User::factory(),
             'publisher_id' => Publisher::factory(),
             'category_id' => Category::factory(),
             'isbn' => fake()->unique()->isbn13(),
