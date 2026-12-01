@@ -4,25 +4,24 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use DateTime;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-class Author extends AbstractEntity
+class Author extends Model
 {
-    public function __construct(
-        int $id,
-        DateTime $created_at,
-        DateTime $updated_at,
-        private string $name,
-        private string $biography,
-        private ?int $birth_year,
-        private string $country,
-        private ?string $pseudonym = null,
-    ) {
-        parent::__construct($id, $created_at, $updated_at);
-    }
+    use HasFactory;
 
-    public function getDetails(): string
+    protected $fillable = ['name', 'biography', 'birth_year', 'country', 'pseudonym', 'active', 'version'];
+
+    protected $casts = [
+        'birth_year' => 'integer',
+        'active' => 'boolean',
+        'version' => 'integer',
+    ];
+
+    public function books(): BelongsToMany
     {
-        return "Автор: {$this->name}, країна: {$this->country}";
+        return $this->belongsToMany(Book::class)->withTimestamps();
     }
 }

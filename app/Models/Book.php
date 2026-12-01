@@ -4,36 +4,43 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Interfaces\ExportableInterface;
-use App\Traits\JsonExportTrait;
-use DateTime;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Book extends AbstractEntity implements ExportableInterface
+class Book extends Model
 {
-    use JsonExportTrait;
+    use HasFactory;
 
-    public function __construct(
-        int $id,
-        DateTime $created_at,
-        DateTime $updated_at,
-        private string $isbn,
-        private string $title,
-        private int $publication_year,
-        private int $publisher_id,
-        private int $category_id,
-        private int $total_copies,
-        private int $available_copies,
-    ) {
-        parent::__construct($id, $created_at, $updated_at);
+    protected $fillable = ['isbn', 'title', 'publication_year', 'publisher_id', 'category_id', 'total_copies', 'available_copies', 'active', 'version'];
+
+    protected $casts = [
+        'publication_year' => 'integer',
+        'total_copies' => 'integer',
+        'available_copies' => 'integer',
+        'active' => 'boolean',
+        'version' => 'integer',
+    ];
+
+    public function publisher(): BelongsTo
+    {
+        return $this->belongsTo(Publisher::class);
     }
 
-    public function getDetails(): string
+    public function category(): BelongsTo
     {
-        return "Книга: {$this->title} ({$this->publication_year}), ISBN: {$this->isbn}";
+        return $this->belongsTo(Category::class);
     }
 
-    public function calculatePenalty(int $days, float $rate): float
+    public function authors(): BelongsToMany
     {
-        return $days * $rate;
+        return $this->belongsToMany(Author::class)->withTimestamps();
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
     }
 }

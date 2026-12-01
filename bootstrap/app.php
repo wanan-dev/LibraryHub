@@ -13,8 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['book.access' => CheckLibrarianAccess::class]);
-        // Тимчасовий виняток для консольного тестування в ЛР №5.
-        $middleware->validateCsrfTokens(except: ['books', 'books/*']);
+        // Тимчасовий виняток для консольного тестування в ЛР №5–6.
+        $middleware->validateCsrfTokens(except: ['books', 'books/*', 'authors', 'authors/*', 'publishers', 'publishers/*', 'categories', 'categories/*', 'loans', 'loans/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
