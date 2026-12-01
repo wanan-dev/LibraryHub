@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Legacy\Models\Author;
+use App\Legacy\Models\Book;
 use App\Models\AbstractEntity;
-use App\Models\Author;
-use App\Models\Book;
 use DateTime;
 use InvalidArgumentException;
 
