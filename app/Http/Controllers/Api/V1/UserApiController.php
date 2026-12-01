@@ -2,22 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\User\UserRequest;
 use App\Models\User;
+use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
-class UserController extends Controller
+class UserApiController extends Controller
 {
-    private function viewData(): array
-    {
-        return ['section' => 'users', 'heading' => 'Користувачі', 'fields' => ['name' => 'Ім’я', 'email' => 'Email', 'role' => 'Роль', 'active' => 'Активність']];
-    }
+    public function __construct(private readonly UserService $service) {}
 
     #[OA\Get(
         path: '/users',
@@ -30,22 +27,19 @@ class UserController extends Controller
             new OA\Response(response: 403, description: 'Доступ заборонено'),
         ]
     )]
-    public function index(Request $request): JsonResponse|View
+    public function index(Request $request): JsonResponse
     {
         $items = User::withCount('loans')->orderByDesc('id')->paginate(15);
-        if (! $request->expectsJson()) {
-            return view('records.index', $this->viewData() + compact('items'));
-        }
 
         return response()->json(['status' => 'success', 'data' => $items]);
     }
 
     #[OA\Get(
-        path: '/users/{id}',
+        path: '/users/{user}',
         summary: 'Перегляд',
         tags: ['Користувачі'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Успішно'),
             new OA\Response(response: 401, description: 'Потрібна автентифікація'),
@@ -53,22 +47,19 @@ class UserController extends Controller
             new OA\Response(response: 404, description: 'Не знайдено'),
         ]
     )]
-    public function show(Request $request, string $id): JsonResponse|View
+    public function show(Request $request, User $user): JsonResponse
     {
-        $item = User::with('loans.book')->findOrFail((int) $id);
-        if (! $request->expectsJson()) {
-            return view('records.show', $this->viewData() + compact('item'));
-        }
+        $item = $user->load('loans.book');
 
         return response()->json(['status' => 'success', 'data' => $item]);
     }
 
     #[OA\Get(
-        path: '/users/{id}/loans',
+        path: '/users/{user}/loans',
         summary: 'Історія видач користувача',
         tags: ['Користувачі'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Успішно'),
             new OA\Response(response: 401, description: 'Потрібна автентифікація'),
@@ -76,26 +67,12 @@ class UserController extends Controller
             new OA\Response(response: 404, description: 'Не знайдено'),
         ]
     )]
-    public function loans(Request $request, string $id): JsonResponse|View
+    public function loans(Request $request, User $user): JsonResponse
     {
-        $user = User::findOrFail((int) $id);
         abort_unless($request->user()->active && ($request->user()->role === 'admin' || $request->user()->id === $user->id), 403);
         $loans = $user->loans()->with(['book', 'user'])->paginate(15);
-        if (! $request->expectsJson()) {
-            return view('loans.index', compact('loans', 'user'));
-        }
 
         return response()->json(['status' => 'success', 'data' => $loans]);
-    }
-
-    public function create(): View
-    {
-        return view('records.form', $this->viewData() + ['item' => new User]);
-    }
-
-    public function edit(string $id): View
-    {
-        return view('records.form', $this->viewData() + ['item' => User::findOrFail((int) $id)]);
     }
 
     #[OA\Post(
@@ -117,22 +94,19 @@ class UserController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(UserRequest $request): JsonResponse
     {
-        $item = User::create($this->validated($request));
-        if (! $request->expectsJson()) {
-            return redirect()->route('users.index')->with('success', 'Користувача створено!');
-        }
+        $item = $this->service->create($request->validated());
 
         return response()->json(['status' => 'created', 'data' => $item], 201);
     }
 
     #[OA\Put(
-        path: '/users/{id}',
+        path: '/users/{user}',
         summary: 'Оновлення',
         tags: ['Користувачі'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(type: 'object', required: ['name', 'email', 'role', 'active'], properties: [
             new OA\Property(property: 'name', type: 'string', example: 'API Reader'),
             new OA\Property(property: 'email', type: 'string', example: 'api.reader@example.com'),
@@ -148,27 +122,20 @@ class UserController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function update(Request $request, string $id): JsonResponse|RedirectResponse
+    public function update(UserRequest $request, User $user): JsonResponse
     {
-        $item = User::findOrFail((int) $id);
-        $data = $this->validated($request, $item->id);
-        if (empty($data['password'])) {
-            unset($data['password']);
-        }
-        $item->update($data);
-        if (! $request->expectsJson()) {
-            return redirect()->route('users.index')->with('success', 'Користувача оновлено!');
-        }
+        $item = $user;
+        $this->service->update($item, $request->validated());
 
         return response()->json(['status' => 'success', 'data' => $item]);
     }
 
     #[OA\Delete(
-        path: '/users/{id}',
+        path: '/users/{user}',
         summary: 'Видалення',
         tags: ['Користувачі'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Успішно'),
             new OA\Response(response: 401, description: 'Потрібна автентифікація'),
@@ -177,32 +144,14 @@ class UserController extends Controller
             new OA\Response(response: 409, description: 'Операція обмежена історією видач'),
         ]
     )]
-    public function destroy(Request $request, string $id): JsonResponse|RedirectResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
-        $item = User::findOrFail((int) $id);
-        if ($item->loans()->exists()) {
-            if (! $request->expectsJson()) {
-                return redirect()->route('users.index')->with('error', 'Користувач має історію видач.');
-            }
+        $item = $user;
+        if (! $this->service->delete($item)) {
 
             return response()->json(['status' => 'error', 'message' => 'Користувач має історію видач.'], 409);
         }
-        $item->delete();
-        if (! $request->expectsJson()) {
-            return redirect()->route('users.index')->with('success', 'Користувача видалено!');
-        }
 
         return response()->json(['status' => 'deleted']);
-    }
-
-    private function validated(Request $request, ?int $id = null): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($id)],
-            'role' => ['required', Rule::in(['reader', 'admin'])],
-            'active' => ['required', 'boolean'],
-            'password' => [$id ? 'nullable' : 'required', 'string', 'min:8', 'max:72'],
-        ]);
     }
 }

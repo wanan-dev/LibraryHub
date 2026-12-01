@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api\V1;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Author\AuthorRequest;
 use App\Models\Author;
+use App\Services\AuthorService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use OpenApi\Attributes as OA;
 
-class AuthorController extends Controller
+class AuthorApiController extends Controller
 {
+    public function __construct(private readonly AuthorService $service) {}
+
     #[OA\Get(
         path: '/authors',
         summary: 'Перелік',
@@ -21,32 +24,25 @@ class AuthorController extends Controller
             new OA\Response(response: 200, description: 'Успішно'),
         ]
     )]
-    public function index(Request $request): JsonResponse|View
+    public function index(Request $request): JsonResponse
     {
-        $items = Author::withCount('books')->orderByDesc('id')->paginate(15);
-        if (! $request->expectsJson()) {
-            return view('records.index', $this->viewData() + compact('items'));
-        }
 
         return response()->json(['status' => 'success', 'data' => Author::with('books')->paginate(15)]);
     }
 
     #[OA\Get(
-        path: '/authors/{id}',
+        path: '/authors/{author}',
         summary: 'Перегляд',
         tags: ['Автори'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'author', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Успішно'),
             new OA\Response(response: 404, description: 'Не знайдено'),
         ]
     )]
-    public function show(Request $request, string $id): JsonResponse|View
+    public function show(Request $request, Author $author): JsonResponse
     {
-        $item = Author::with('books')->findOrFail((int) $id);
-        if (! $request->expectsJson()) {
-            return view('records.show', $this->viewData() + compact('item'));
-        }
+        $item = $author->load('books');
 
         return response()->json(['status' => 'success', 'data' => $item]);
     }
@@ -70,23 +66,19 @@ class AuthorController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function store(Request $request): JsonResponse|RedirectResponse
+    public function store(AuthorRequest $request): JsonResponse
     {
-        $item = Author::create($this->validated($request));
-
-        if (! $request->expectsJson()) {
-            return redirect()->route('authors.index')->with('success', 'Запис успішно створено!');
-        }
+        $item = $this->service->create($request->validated());
 
         return response()->json(['status' => 'created', 'data' => $item->load('books')], 201);
     }
 
     #[OA\Put(
-        path: '/authors/{id}',
+        path: '/authors/{author}',
         summary: 'Оновлення',
         tags: ['Автори'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'author', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(type: 'object', required: ['name', 'country'], properties: [
             new OA\Property(property: 'name', type: 'string', example: 'Тестовий автор'),
             new OA\Property(property: 'country', type: 'string', example: 'Україна'),
@@ -102,24 +94,20 @@ class AuthorController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function update(Request $request, string $id): JsonResponse|RedirectResponse
+    public function update(AuthorRequest $request, Author $author): JsonResponse
     {
-        $item = Author::findOrFail((int) $id);
-        $item->update($this->validated($request));
-
-        if (! $request->expectsJson()) {
-            return redirect()->route('authors.index')->with('success', 'Запис успішно оновлено!');
-        }
+        $item = $author;
+        $this->service->update($item, $request->validated());
 
         return response()->json(['status' => 'success', 'data' => $item->load('books')]);
     }
 
     #[OA\Delete(
-        path: '/authors/{id}',
+        path: '/authors/{author}',
         summary: 'Видалення',
         tags: ['Автори'],
         security: [['bearerAuth' => []]],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(name: 'author', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Успішно'),
             new OA\Response(response: 401, description: 'Потрібна автентифікація'),
@@ -127,41 +115,11 @@ class AuthorController extends Controller
             new OA\Response(response: 404, description: 'Не знайдено'),
         ]
     )]
-    public function destroy(Request $request, string $id): JsonResponse|RedirectResponse
+    public function destroy(Request $request, Author $author): JsonResponse
     {
-        $item = Author::findOrFail((int) $id);
-        $item->delete();
-
-        if (! $request->expectsJson()) {
-            return redirect()->route('authors.index')->with('success', 'Запис успішно видалено!');
-        }
+        $item = $author;
+        $this->service->delete($item);
 
         return response()->json(['status' => 'deleted']);
-    }
-
-    public function create(): View
-    {
-        return view('records.form', $this->viewData() + ['item' => new Author]);
-    }
-
-    public function edit(string $id): View
-    {
-        return view('records.form', $this->viewData() + ['item' => Author::findOrFail((int) $id)]);
-    }
-
-    private function viewData(): array
-    {
-        return ['section' => 'authors', 'heading' => 'Автори', 'fields' => ['name' => 'Ім’я', 'biography' => 'Біографія', 'birth_year' => 'Рік народження', 'country' => 'Країна', 'pseudonym' => 'Псевдонім']];
-    }
-
-    private function validated(Request $request): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'biography' => ['nullable', 'string'],
-            'birth_year' => ['nullable', 'integer', 'min:1', 'max:'.now()->year],
-            'country' => ['required', 'string', 'max:255'],
-            'pseudonym' => ['nullable', 'string', 'max:255'],
-        ]);
     }
 }

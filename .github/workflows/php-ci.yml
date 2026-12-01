@@ -34,6 +34,8 @@ jobs:
       - name: Ensure SQLite database exists
         run: touch database/database.sqlite
       - name: Run Application Tests
+        env:
+          SENTRY_LARAVEL_DSN: ""
         run: php artisan test
       - name: Demonstrate GitHub Secrets
         env:
